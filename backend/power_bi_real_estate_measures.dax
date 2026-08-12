@@ -1,0 +1,37 @@
+// ====================================================================
+// PROPPULSE REAL ESTATE POWER BI DAX MEASURE LIBRARY
+// Tables: SalesTransactions, Properties, Neighborhoods, Agents, Calendar
+// ====================================================================
+
+// 1. Total Property Sales Volume
+Total Sales Volume = SUM(SalesTransactions[SalePrice])
+
+// 2. Average Price Per Square Foot
+Avg Price Per SqFt = 
+AVERAGEX(
+    SalesTransactions,
+    DIVIDE(SalesTransactions[SalePrice], RELATED(Properties[SquareFeet]), 0)
+)
+
+// 3. Year-over-Year (YoY) Property Sales Volume Growth %
+YoY Volume Growth % = 
+VAR CurrentVol = [Total Sales Volume]
+VAR PriorVol = CALCULATE(
+    [Total Sales Volume],
+    SAMEPERIODLASTYEAR('Calendar'[Date])
+)
+RETURN
+DIVIDE(CurrentVol - PriorVol, PriorVol, 0)
+
+// 4. Average Days on Market (DOM)
+Avg Days on Market = AVERAGE(SalesTransactions[DaysOnMarket])
+
+// 5. Inventory Absorption Rate (Months of Inventory)
+Inventory Absorption Rate = 
+VAR AvailableHomes = CALCULATE(COUNTROWS(Properties), Properties[Status] = "AVAILABLE")
+VAR MonthlySold = CALCULATE(COUNTROWS(SalesTransactions), DATESINPERIOD('Calendar'[Date], MAX('Calendar'[Date]), -1, MONTH))
+RETURN
+DIVIDE(AvailableHomes, MonthlySold, 0)
+
+// 6. Total Agent Commission Payout
+Total Agent Commission = SUM(SalesTransactions[CommissionTotal])
